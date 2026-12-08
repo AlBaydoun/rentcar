@@ -12,6 +12,7 @@ import {
 import { PricingError } from '@/lib/domain/pricing';
 import {
   bookingRequestSchema,
+  damageMarkersSchema,
   fieldErrors,
   messageSchema,
   ownerDecisionSchema,
@@ -342,7 +343,20 @@ export async function saveInspectionAction(
   const fuelLevel = Number(formData.get('fuelLevel') ?? 1);
   const cleanliness = String(formData.get('cleanliness') ?? 'CLEAN');
   const notes = String(formData.get('notes') ?? '');
-  const damages = parseExtras(formData.get('damages'));
+  // Damage markers feed the car's permanent damage register once the
+  // inspection closes, so they are validated here rather than stored as sent.
+  const damagesRaw = formData.get('damages');
+  let damagesInput: unknown = [];
+  try {
+    damagesInput = typeof damagesRaw === 'string' && damagesRaw.length > 0 ? JSON.parse(damagesRaw) : [];
+  } catch {
+    return { ok: false, message: 'The damage markers could not be read. Reload and try again.' };
+  }
+  const parsedDamages = damageMarkersSchema.safeParse(damagesInput);
+  if (!parsedDamages.success) {
+    return { ok: false, message: 'One of the damage markers is incomplete — check each has a part and a severity.' };
+  }
+  const damages = parsedDamages.data;
   const sign = formData.get('sign') === 'on' || formData.get('sign') === 'true';
 
   if (!Number.isFinite(odometerKm) || odometerKm < 0) {

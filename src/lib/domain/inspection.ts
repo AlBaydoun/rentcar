@@ -120,6 +120,23 @@ export function estimateRepairCost(
   return multiply(vehicleValue, REPAIR_RATE[damage.severity] * PART_FACTOR[damage.part]);
 }
 
+/**
+ * Damage present at return that was not there at handover.
+ *
+ * One definition shared by billing and the fleet damage register, so a scratch
+ * can never be new for the purposes of charging the renter and pre-existing for
+ * the purposes of the car's record, or the other way round.
+ */
+export function findNewDamage(
+  handover: readonly Pick<DamageMarker, 'part' | 'severity'>[],
+  returned: readonly DamageMarker[],
+): DamageMarker[] {
+  const preExistingKeys = new Set(handover.map((damage) => `${damage.part}:${damage.severity}`));
+  return returned.filter(
+    (damage) => !damage.preExisting && !preExistingKeys.has(`${damage.part}:${damage.severity}`),
+  );
+}
+
 export interface ReturnSettlementInput {
   readonly country: CountryConfig;
   readonly handover: InspectionRecord;
@@ -246,12 +263,7 @@ export function settleReturn(input: ReturnSettlementInput): ReturnSettlement {
   }
 
   // ---- New damage -----------------------------------------------------------
-  const preExistingKeys = new Set(
-    input.handover.damages.map((damage) => `${damage.part}:${damage.severity}`),
-  );
-  const newDamages = input.returned.damages.filter(
-    (damage) => !damage.preExisting && !preExistingKeys.has(`${damage.part}:${damage.severity}`),
-  );
+  const newDamages = findNewDamage(input.handover.damages, input.returned.damages);
 
   let damageTotal = zero(currency);
   for (const damage of newDamages) {

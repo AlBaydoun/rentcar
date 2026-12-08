@@ -1,5 +1,16 @@
 import { z } from 'zod';
-import { COUNTRIES, EXTRA_CODES, INSURANCE_TIERS } from '@/lib/domain/types';
+import {
+  COUNTRIES,
+  DAMAGE_KINDS,
+  DAMAGE_SEVERITIES,
+  DAMAGE_STATUSES,
+  EXTRA_CODES,
+  FAULT_SEVERITIES,
+  INSURANCE_TIERS,
+  SERVICE_KINDS,
+  TYRE_SEASONS,
+  VEHICLE_PARTS,
+} from '@/lib/domain/types';
 
 /** Input schemas shared by server actions and route handlers. */
 
@@ -87,3 +98,113 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   }
   return output;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Inspections and fleet                                                       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A damage marker as the inspection form posts it. Validated because it now
+ * feeds the car's permanent damage register, not just one trip's record —
+ * whatever the browser sends has to be a real part, severity and position.
+ */
+export const damageMarkerSchema = z.object({
+  id: z.string().min(1).max(64),
+  part: z.enum(VEHICLE_PARTS),
+  position: z.object({
+    x: z.number().finite().min(-5).max(5),
+    y: z.number().finite().min(-5).max(5),
+    z: z.number().finite().min(-5).max(5),
+  }),
+  severity: z.enum(DAMAGE_SEVERITIES),
+  description: z.string().trim().max(500).default(''),
+  preExisting: z.boolean().default(false),
+  photoUrls: z.array(z.string().max(500)).max(12).default([]),
+});
+
+export const damageMarkersSchema = z.array(damageMarkerSchema).max(60);
+
+const optionalNumber = (min: number, max: number) =>
+  z.preprocess(
+    (value) => (value === '' || value === null || value === undefined ? undefined : Number(value)),
+    z.number().finite().min(min).max(max).optional(),
+  );
+
+export const groundVehicleSchema = z.object({
+  vehicleId: z.string().min(1),
+  reason: z
+    .string()
+    .trim()
+    .min(12, 'Say what is wrong — the owner reads this and has to be able to act on it.')
+    .max(600),
+});
+
+export const logDamageSchema = z.object({
+  vehicleId: z.string().min(1),
+  part: z.enum(VEHICLE_PARTS),
+  kind: z.enum(DAMAGE_KINDS),
+  severity: z.enum(DAMAGE_SEVERITIES),
+  sizeCm: optionalNumber(0.1, 400),
+  description: z.string().trim().min(4, 'Describe it in a few words.').max(500),
+  planX: optionalNumber(-1, 1),
+  planZ: optionalNumber(-1, 1),
+  /** Attribute to the trip in progress rather than recording it as pre-existing. */
+  attributeToTrip: z.preprocess((value) => value === 'on' || value === 'true', z.boolean()),
+});
+
+export const damageStatusSchema = z.object({
+  damageId: z.string().min(1),
+  status: z.enum(DAMAGE_STATUSES),
+  repairCost: optionalNumber(0, 10_000_000),
+  note: z.string().trim().max(500).optional(),
+});
+
+export const faultCodeSchema = z.object({
+  code: z.string().trim().min(2).max(12),
+  description: z.string().trim().min(2).max(200),
+  severity: z.enum(FAULT_SEVERITIES),
+});
+
+export const logServiceSchema = z.object({
+  vehicleId: z.string().min(1),
+  kind: z.enum(SERVICE_KINDS),
+  description: z.string().trim().min(4, 'Say what was done.').max(500),
+  performedAt: z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'Enter the date of the work.'),
+  odometerKm: z.preprocess((value) => Number(value), z.number().int('Whole kilometres').min(0).max(2_000_000)),
+  cost: optionalNumber(0, 10_000_000),
+  workshop: z.string().trim().max(120).optional(),
+  // Fresh readings taken at the same visit — every one optional.
+  tyreFrontLeftMm: optionalNumber(0, 20),
+  tyreFrontRightMm: optionalNumber(0, 20),
+  tyreRearLeftMm: optionalNumber(0, 20),
+  tyreRearRightMm: optionalNumber(0, 20),
+  tyreSeason: z.enum(TYRE_SEASONS).optional().or(z.literal('').transform(() => undefined)),
+  brakeFrontPct: optionalNumber(0, 100),
+  brakeRearPct: optionalNumber(0, 100),
+  batteryVolts: optionalNumber(0, 20),
+  clearFaults: z.preprocess((value) => value === 'on' || value === 'true', z.boolean()),
+});
+
+/** What a telematics provider posts to the ingest endpoint. */
+export const telematicsPayloadSchema = z.object({
+  deviceId: z.string().trim().min(3).max(64),
+  readings: z
+    .array(
+      z.object({
+        recordedAt: z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'recordedAt must be an ISO timestamp'),
+        lat: z.number().finite().min(-90).max(90),
+        lng: z.number().finite().min(-180).max(180),
+        speedKph: z.number().finite().min(0).max(400),
+        heading: z.number().finite().min(0).max(360).optional(),
+        odometerKm: z.number().finite().min(0).max(5_000_000),
+        fuelLevel: z.number().finite().min(0).max(1).optional(),
+        ignitionOn: z.boolean(),
+        batteryV: z.number().finite().min(0).max(30).optional(),
+        faultCodes: z.array(faultCodeSchema).max(40).optional(),
+      }),
+    )
+    .min(1)
+    .max(500),
+});
+
+export type TelematicsPayload = z.infer<typeof telematicsPayloadSchema>;

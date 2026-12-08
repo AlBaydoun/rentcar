@@ -19,60 +19,60 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 model User {
-  id                String    @id @default(cuid())
-  email             String    @unique
-  passwordHash      String
-  fullName          String
-  phone             String?
-  dateOfBirth       DateTime
+  id                     String    @id @default(cuid())
+  email                  String    @unique
+  passwordHash           String
+  fullName               String
+  phone                  String?
+  dateOfBirth            DateTime
   // RENTER | OWNER | BOTH | ADMIN
-  role              String    @default("BOTH")
+  role                   String    @default("BOTH")
   // PRIVATE | BUSINESS
-  ownerType         String    @default("PRIVATE")
+  ownerType              String    @default("PRIVATE")
   // Market the account belongs to: DE | LB
-  country           String
-  residenceCountry  String
-  city              String?
-  locale            String    @default("en")
-  avatarUrl         String?
-  bio               String?
+  country                String
+  residenceCountry       String
+  city                   String?
+  locale                 String    @default("en")
+  avatarUrl              String?
+  bio                    String?
   // UNVERIFIED | PENDING | IN_REVIEW | VERIFIED | REJECTED | EXPIRED
-  verificationStatus String   @default("UNVERIFIED")
-  emailVerifiedAt   DateTime?
-  phoneVerifiedAt   DateTime?
+  verificationStatus     String    @default("UNVERIFIED")
+  emailVerifiedAt        DateTime?
+  phoneVerifiedAt        DateTime?
   // Payout preferences
-  payoutMethod      String?
-  payoutReference   String?
+  payoutMethod           String?
+  payoutReference        String?
   // Denormalised reputation, recomputed on trip completion
-  completedTripsAsRenter Int  @default(0)
-  completedTripsAsOwner  Int  @default(0)
-  cancelledAsRenter      Int  @default(0)
-  cancelledAsOwner       Int  @default(0)
-  lateReturns            Int  @default(0)
-  liableClaims           Int  @default(0)
-  paymentFlags           Int  @default(0)
-  ratingAsRenterSum      Int  @default(0)
-  ratingAsRenterCount    Int  @default(0)
-  ratingAsOwnerSum       Int  @default(0)
-  ratingAsOwnerCount     Int  @default(0)
-  responseCount          Int  @default(0)
-  responseTotalMinutes   Int  @default(0)
-  requestsReceived       Int  @default(0)
-  requestsAnswered       Int  @default(0)
-  requestsApproved       Int  @default(0)
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  completedTripsAsRenter Int       @default(0)
+  completedTripsAsOwner  Int       @default(0)
+  cancelledAsRenter      Int       @default(0)
+  cancelledAsOwner       Int       @default(0)
+  lateReturns            Int       @default(0)
+  liableClaims           Int       @default(0)
+  paymentFlags           Int       @default(0)
+  ratingAsRenterSum      Int       @default(0)
+  ratingAsRenterCount    Int       @default(0)
+  ratingAsOwnerSum       Int       @default(0)
+  ratingAsOwnerCount     Int       @default(0)
+  responseCount          Int       @default(0)
+  responseTotalMinutes   Int       @default(0)
+  requestsReceived       Int       @default(0)
+  requestsAnswered       Int       @default(0)
+  requestsApproved       Int       @default(0)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
 
-  documents         Document[]
-  vehicles          Vehicle[]
-  bookingsAsRenter  Booking[]  @relation("RenterBookings")
-  bookingsAsOwner   Booking[]  @relation("OwnerBookings")
-  messages          Message[]
-  notifications     Notification[]
-  reviewsWritten    Review[]   @relation("ReviewAuthor")
-  reviewsReceived   Review[]   @relation("ReviewSubject")
-  sessions          Session[]
-  bookingEvents     BookingEvent[]
+  documents        Document[]
+  vehicles         Vehicle[]
+  bookingsAsRenter Booking[]      @relation("RenterBookings")
+  bookingsAsOwner  Booking[]      @relation("OwnerBookings")
+  messages         Message[]
+  notifications    Notification[]
+  reviewsWritten   Review[]       @relation("ReviewAuthor")
+  reviewsReceived  Review[]       @relation("ReviewSubject")
+  sessions         Session[]
+  bookingEvents    BookingEvent[]
 
   @@index([country, role])
 }
@@ -125,87 +125,120 @@ model Document {
 // ---------------------------------------------------------------------------
 
 model Vehicle {
-  id              String   @id @default(cuid())
-  ownerId         String
-  make            String
-  model           String
-  variant         String?
-  year            Int
+  id            String  @id @default(cuid())
+  ownerId       String
+  make          String
+  model         String
+  variant       String?
+  year          Int
   // See VEHICLE_CATEGORIES
-  category        String
-  transmission    String
-  fuelType        String
-  seats           Int
-  doors           Int
-  powerHp         Int?
-  colour          String
+  category      String
+  transmission  String
+  fuelType      String
+  seats         Int
+  doors         Int
+  powerHp       Int?
+  colour        String
   // Stored masked; only revealed to the renter on a confirmed booking
-  licensePlate    String
-  vin             String?
-  odometerKm      Int
-  tankCapacityL   Int      @default(50)
+  licensePlate  String
+  vin           String?
+  odometerKm    Int
+  tankCapacityL Int     @default(50)
 
   // Market and location
-  country         String
-  city            String
+  country      String
+  city         String
   // Approximate coordinates shown before booking
-  areaLat         Float
-  areaLng         Float
+  areaLat      Float
+  areaLng      Float
   // Exact address, revealed only once a booking is confirmed
-  exactAddress    String
-  exactLat        Float
-  exactLng        Float
+  exactAddress String
+  exactLat     Float
+  exactLng     Float
 
   // Pricing, in minor units of the market currency
-  dailyRate       Int
-  estimatedValue  Int
-  weeklyDiscount  Float    @default(0)
-  monthlyDiscount Float    @default(0)
-  cleaningFee     Int      @default(0)
-  baseDeposit     Int
-  includedKmPerDay Int
-  extraKmPrice    Int
-  deliveryAvailable Boolean @default(false)
-  deliveryPricePerKm Int   @default(0)
-  deliveryFreeRadiusKm Int @default(0)
+  dailyRate            Int
+  estimatedValue       Int
+  weeklyDiscount       Float   @default(0)
+  monthlyDiscount      Float   @default(0)
+  cleaningFee          Int     @default(0)
+  baseDeposit          Int
+  includedKmPerDay     Int
+  extraKmPrice         Int
+  deliveryAvailable    Boolean @default(false)
+  deliveryPricePerKm   Int     @default(0)
+  deliveryFreeRadiusKm Int     @default(0)
 
   // Booking rules
-  minRentalDays   Int      @default(1)
-  maxRentalDays   Int      @default(30)
-  advanceNoticeHours Int   @default(3)
-  bufferHours     Int      @default(2)
-  bookingHorizonDays Int   @default(365)
-  instantBook     Boolean  @default(false)
-  cancellationPolicy String @default("MODERATE")
-  pickupWindowStart String @default("07:00")
-  pickupWindowEnd   String @default("22:00")
-  blockedWeekdays String   @default("")
+  minRentalDays      Int     @default(1)
+  maxRentalDays      Int     @default(30)
+  advanceNoticeHours Int     @default(3)
+  bufferHours        Int     @default(2)
+  bookingHorizonDays Int     @default(365)
+  instantBook        Boolean @default(false)
+  cancellationPolicy String  @default("MODERATE")
+  pickupWindowStart  String  @default("07:00")
+  pickupWindowEnd    String  @default("22:00")
+  blockedWeekdays    String  @default("")
 
   // House rules
-  smokingAllowed  Boolean  @default(false)
-  petsAllowed     Boolean  @default(false)
+  smokingAllowed     Boolean @default(false)
+  petsAllowed        Boolean @default(false)
   crossBorderAllowed Boolean @default(false)
 
   // JSON string arrays
-  features        String   @default("[]")
-  photos          String   @default("[]")
-  description     String   @default("")
+  features    String @default("[]")
+  photos      String @default("[]")
+  description String @default("")
 
-  status          String   @default("DRAFT")
+  status                 String    @default("DRAFT")
+  // Set when operations grounds a car (status SUSPENDED). The reason is shown
+  // to the owner, so it has to be something they can act on.
+  suspendedReason        String?
+  suspendedAt            DateTime?
+  suspendedBy            String?
+  /// What to restore on return to service — an owner who had paused the car
+  /// should not find it relisted behind their back.
+  statusBeforeSuspension String?
+
+  // Telematics — an OBD unit fitted when the car is listed. Whether operations
+  // may see its exact position off-trip is the owner's call, not ours: see
+  // disclosedPosition() in src/lib/domain/fleet/telemetry.ts.
+  telematicsId    String?   @unique
+  // TRIP_ONLY | ALWAYS
+  trackingConsent String    @default("TRIP_ONLY")
+  lastPingAt      DateTime?
+  lastLat         Float?
+  lastLng         Float?
+  lastSpeedKph    Int?
+  lastFuelLevel   Float?
+  ignitionOn      Boolean   @default(false)
+
+  // Owner-set usage caps; null means uncapped.
+  monthlyKmLimit        Int?
+  monthlyTripDayLimit   Int?
+  // Manufacturer service interval — whichever comes first.
+  serviceIntervalKm     Int  @default(15000)
+  serviceIntervalMonths Int  @default(12)
+
   // Denormalised stats
-  tripCount       Int      @default(0)
-  ratingSum       Int      @default(0)
-  ratingCount     Int      @default(0)
-  viewCount       Int      @default(0)
+  tripCount   Int @default(0)
+  ratingSum   Int @default(0)
+  ratingCount Int @default(0)
+  viewCount   Int @default(0)
 
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  owner     User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  documents Document[]
-  bookings  Booking[]
-  blocks    AvailabilityBlock[]
-  reviews   Review[]
+  owner      User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  documents  Document[]
+  bookings   Booking[]
+  blocks     AvailabilityBlock[]
+  reviews    Review[]
+  pings      VehiclePing[]
+  damage     DamageReport[]
+  mechanical MechanicalReport[]
+  services   ServiceRecord[]
 
   @@index([country, city, status])
   @@index([ownerId])
@@ -229,27 +262,160 @@ model AvailabilityBlock {
 }
 
 // ---------------------------------------------------------------------------
+// Fleet oversight — where each car is, how hard it is being used, what is
+// wrong with its body and what is wrong with its mechanics.
+// ---------------------------------------------------------------------------
+
+/// One position-and-state report from a car's telematics unit.
+model VehiclePing {
+  id         String   @id @default(cuid())
+  vehicleId  String
+  /// Set when the ping arrived during a trip; this is what scopes disclosure.
+  bookingId  String?
+  recordedAt DateTime
+  lat        Float
+  lng        Float
+  speedKph   Int      @default(0)
+  heading    Int?
+  odometerKm Int
+  /// Tank 0-1, or state of charge for an EV.
+  fuelLevel  Float?
+  ignitionOn Boolean  @default(false)
+  /// 12 V system voltage; a resting value under ~12.2 V means a tired battery.
+  batteryV   Float?
+  createdAt  DateTime @default(now())
+
+  vehicle Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([vehicleId, recordedAt])
+  @@index([bookingId, recordedAt])
+}
+
+/// A single scratch, dent or other defect, for the life of the car.
+///
+/// Inspections record damage per trip; this is the register that outlives the
+/// trip, so the same scratch is never billed twice and a repaired one stops
+/// counting against the car.
+model DamageReport {
+  id             String    @id @default(cuid())
+  vehicleId      String
+  bookingId      String?
+  /// The inspection marker this came from, so re-syncing is idempotent.
+  sourceMarkerId String?   @unique
+  /// VEHICLE_PARTS
+  part           String
+  /// DAMAGE_KINDS — SCRATCH | DENT | CHIP | CRACK | SCUFF | TEAR | OTHER
+  kind           String
+  /// DAMAGE_SEVERITIES
+  severity       String
+  /// Plan-view position: x across the width (-1 driver side .. 1 passenger),
+  /// z along the length (-1 rear .. 1 front).
+  planX          Float
+  planZ          Float
+  sizeCm         Float?
+  description    String
+  photosJson     String    @default("[]")
+  /// HANDOVER | RETURN | OWNER | RENTER | ADMIN
+  source         String
+  /// OPEN | UNDER_CLAIM | ACCEPTED_WEAR | REPAIRED
+  status         String    @default("OPEN")
+  /// PRE_EXISTING | TRIP | UNATTRIBUTED
+  attribution    String    @default("UNATTRIBUTED")
+  /// Minor units of the vehicle's market currency.
+  estimatedCost  Int       @default(0)
+  repairCost     Int?
+  reportedAt     DateTime  @default(now())
+  reportedBy     String?
+  resolvedAt     DateTime?
+  resolvedBy     String?
+  resolutionNote String?
+  claimId        String?
+  updatedAt      DateTime  @updatedAt
+
+  vehicle Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([vehicleId, status])
+  @@index([status])
+}
+
+/// A reading of the car's mechanical condition. The latest one is current;
+/// the rest are history, which is what shows a tyre wearing faster than it
+/// should.
+model MechanicalReport {
+  id               String   @id @default(cuid())
+  vehicleId        String
+  recordedAt       DateTime @default(now())
+  /// TELEMATICS | WORKSHOP | OWNER | INSPECTION | ADMIN
+  source           String
+  odometerKm       Int
+  oilLifePct       Int?
+  brakeFrontPct    Int?
+  brakeRearPct     Int?
+  tyreFrontLeftMm  Float?
+  tyreFrontRightMm Float?
+  tyreRearLeftMm   Float?
+  tyreRearRightMm  Float?
+  /// SUMMER | WINTER | ALL_SEASON
+  tyreSeason       String?
+  batteryVolts     Float?
+  /// High-voltage pack state of health, EVs and plug-ins only.
+  batteryHealthPct Int?
+  coolantOk        Boolean  @default(true)
+  lightsOk         Boolean  @default(true)
+  /// JSON array of { code, description, severity: INFO | WARNING | CRITICAL }
+  faultCodesJson   String   @default("[]")
+  notes            String   @default("")
+  recordedBy       String?
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, recordedAt])
+}
+
+/// Work done on the car — what resets the service clock.
+model ServiceRecord {
+  id          String   @id @default(cuid())
+  vehicleId   String
+  performedAt DateTime
+  odometerKm  Int
+  /// SERVICE | TYRES | BRAKES | BATTERY | REPAIR | INSPECTION
+  kind        String
+  description String
+  cost        Int      @default(0)
+  currency    String
+  workshop    String?
+  recordedBy  String?
+  createdAt   DateTime @default(now())
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, performedAt])
+}
+
+// ---------------------------------------------------------------------------
 // Demand
 // ---------------------------------------------------------------------------
 
 model Booking {
-  id         String   @id @default(cuid())
-  reference  String   @unique
-  vehicleId  String
-  renterId   String
-  ownerId    String
-  country    String
+  id        String @id @default(cuid())
+  reference String @unique
+  vehicleId String
+  renterId  String
+  ownerId   String
+  country   String
 
-  startAt    DateTime
-  endAt      DateTime
+  startAt DateTime
+  endAt   DateTime
   // See BOOKING_STATUSES
-  status     String   @default("DRAFT")
+  status  String   @default("DRAFT")
 
   // Quote snapshot — frozen at request time so the price cannot drift
   currency        String
   days            Int
   insuranceTier   String
-  extrasJson      String  @default("[]")
+  extrasJson      String @default("[]")
   quoteJson       String
   renterTotal     Int
   deposit         Int
@@ -260,27 +426,27 @@ model Booking {
   vatAmount       Int
   includedKm      Int
 
-  deliveryDistanceKm Int    @default(0)
-  crossBorderJson    String @default("[]")
+  deliveryDistanceKm Int     @default(0)
+  crossBorderJson    String  @default("[]")
   renterMessage      String?
 
   // Owner decision
-  approvalDeadline DateTime?
-  decidedAt        DateTime?
-  declineReason    String?
+  approvalDeadline   DateTime?
+  decidedAt          DateTime?
+  declineReason      String?
   documentsRequested String?
 
   // Risk snapshot at the moment the owner saw it
-  riskScore     Int?
-  riskTier      String?
-  riskJson      String?
+  riskScore Int?
+  riskTier  String?
+  riskJson  String?
 
   // Payment
-  paymentStatus   String  @default("NONE")
+  paymentStatus   String    @default("NONE")
   paymentIntentId String?
   authorizedAt    DateTime?
   capturedAt      DateTime?
-  refundedAmount  Int     @default(0)
+  refundedAmount  Int       @default(0)
 
   // Settlement
   settlementJson  String?
@@ -302,6 +468,8 @@ model Booking {
   ledger      LedgerEntry[]
   claims      Claim[]
   reviews     Review[]
+  pings       VehiclePing[]
+  damage      DamageReport[]
 
   @@index([renterId, status])
   @@index([ownerId, status])
@@ -330,21 +498,21 @@ model BookingEvent {
 }
 
 model Inspection {
-  id            String    @id @default(cuid())
-  bookingId     String
+  id             String    @id @default(cuid())
+  bookingId      String
   // HANDOVER | RETURN
-  phase         String
-  odometerKm    Int?
-  fuelLevel     Float?
-  cleanliness   String    @default("CLEAN")
-  photosJson    String    @default("{}")
-  damagesJson   String    @default("[]")
-  notes         String    @default("")
-  ownerSignedAt DateTime?
+  phase          String
+  odometerKm     Int?
+  fuelLevel      Float?
+  cleanliness    String    @default("CLEAN")
+  photosJson     String    @default("{}")
+  damagesJson    String    @default("[]")
+  notes          String    @default("")
+  ownerSignedAt  DateTime?
   renterSignedAt DateTime?
-  completedAt   DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
@@ -352,18 +520,18 @@ model Inspection {
 }
 
 model Claim {
-  id           String   @id @default(cuid())
-  bookingId    String
-  openedBy     String
-  status       String   @default("OPEN")
-  description  String
-  claimedAmount Int
+  id             String    @id @default(cuid())
+  bookingId      String
+  openedBy       String
+  status         String    @default("OPEN")
+  description    String
+  claimedAmount  Int
   approvedAmount Int?
-  evidenceJson String   @default("[]")
-  resolution   String?
-  resolvedAt   DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  evidenceJson   String    @default("[]")
+  resolution     String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
@@ -389,14 +557,14 @@ model LedgerEntry {
 }
 
 model Message {
-  id        String   @id @default(cuid())
-  bookingId String
-  senderId  String
-  body      String
+  id          String    @id @default(cuid())
+  bookingId   String
+  senderId    String
+  body        String
   // JSON array of attachment URLs
-  attachments String @default("[]")
-  readAt    DateTime?
-  createdAt DateTime @default(now())
+  attachments String    @default("[]")
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   sender  User    @relation(fields: [senderId], references: [id], onDelete: Cascade)
@@ -405,22 +573,22 @@ model Message {
 }
 
 model Review {
-  id          String   @id @default(cuid())
-  bookingId   String
-  vehicleId   String?
-  authorId    String
-  subjectId   String
+  id            String    @id @default(cuid())
+  bookingId     String
+  vehicleId     String?
+  authorId      String
+  subjectId     String
   // RENTER_TO_OWNER | OWNER_TO_RENTER
-  direction   String
-  rating      Int
-  cleanliness Int?
-  accuracy    Int?
+  direction     String
+  rating        Int
+  cleanliness   Int?
+  accuracy      Int?
   communication Int?
-  convenience Int?
-  body        String
+  convenience   Int?
+  body          String
   // Reviews stay hidden until both sides submit or the window closes
-  publishedAt DateTime?
-  createdAt   DateTime @default(now())
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
 
   booking Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   vehicle Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
@@ -432,14 +600,14 @@ model Review {
 }
 
 model Notification {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
   kind      String
   title     String
   body      String
   href      String?
   readAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

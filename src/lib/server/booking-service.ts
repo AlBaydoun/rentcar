@@ -14,15 +14,21 @@ import { assessRisk } from '@/lib/domain/risk';
 import { quote, type PriceQuote } from '@/lib/domain/pricing';
 import { computeRefund } from '@/lib/domain/cancellation';
 import { money } from '@/lib/domain/money';
+import { registerEntriesFromInspection } from '@/lib/domain/fleet/damage';
+import { fitsMonthlyDayCap } from '@/lib/domain/fleet/usage';
+import type { DamageMarker } from '@/lib/domain/inspection';
 import type {
   BookingActor,
   BookingStatus,
   CancellationPolicy,
   CountryCode,
+  DamageStatus,
   ExtraCode,
   InsuranceTier,
   VehicleCategory,
+  VehiclePart,
 } from '@/lib/domain/types';
+import { damageMarkersSchema } from '@/lib/validation';
 import {
   bookingReference,
   ownerTypeOf,
@@ -41,6 +47,13 @@ import {
  * guards against real data, persist the result, and run the effects the
  * machine asked for — never to invent a transition of its own.
  */
+
+/** Stored inspection markers, re-validated on the way out — bad rows are dropped, not trusted. */
+function toDamageMarkers(raw: string, recordedAt: Date): DamageMarker[] {
+  const parsed = damageMarkersSchema.safeParse(parseJson<unknown>(raw, []));
+  if (!parsed.success) return [];
+  return parsed.data.map((marker) => ({ ...marker, recordedAt, recordedBy: 'OWNER' as const }));
+}
 
 export class BookingError extends Error {
   constructor(
@@ -223,6 +236,36 @@ export async function createBookingRequest(params: CreateBookingParams) {
   }
   if (!eligibility) {
     throw new BookingError('Sign in to request this car.', 'NOT_AUTHENTICATED', 401);
+  }
+
+  // The owner's own monthly cap on days lent out. Counted against trips that
+  // actually hold the car — requests still waiting on the owner do not, or two
+  // pending requests could lock each other out.
+  if (vehicle.monthlyTripDayLimit) {
+    const windowStart = new Date(Date.UTC(params.start.getUTCFullYear(), params.start.getUTCMonth(), 1));
+    const windowEnd = new Date(Date.UTC(params.end.getUTCFullYear(), params.end.getUTCMonth() + 1, 1));
+    const held = await prisma.booking.findMany({
+      where: {
+        vehicleId: vehicle.id,
+        status: { in: ['APPROVED_AWAITING_PAYMENT', 'CONFIRMED', 'HANDOVER_PENDING', 'ACTIVE', 'RETURN_PENDING', 'COMPLETED'] },
+        startAt: { lt: windowEnd },
+        endAt: { gt: windowStart },
+      },
+      select: { startAt: true, endAt: true },
+    });
+    const fit = fitsMonthlyDayCap({
+      requested: { startAt: params.start, endAt: params.end },
+      existing: held,
+      dayLimit: vehicle.monthlyTripDayLimit,
+    });
+    if (!fit.fits) {
+      const month = fit.month.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+      throw new BookingError(
+        `The owner lends this car out for at most ${fit.limit} days a month, and ${month} does not have room for this trip. Try fewer days or another month.`,
+        'MONTHLY_CAP',
+        409,
+      );
+    }
   }
   if (risk?.tier === 'BLOCKED') {
     throw new BookingError(
@@ -466,6 +509,47 @@ async function runEffects(
           where: { bookingId: booking.id, phase },
           data: { completedAt: now },
         });
+
+        // The signed inspection feeds the car's permanent record: its damage
+        // goes into the register, its odometer reading into the car.
+        const [closed, handover, vehicle, register] = await Promise.all([
+          tx.inspection.findUnique({ where: { bookingId_phase: { bookingId: booking.id, phase } } }),
+          tx.inspection.findUnique({ where: { bookingId_phase: { bookingId: booking.id, phase: 'HANDOVER' } } }),
+          tx.vehicle.findUniqueOrThrow({ where: { id: booking.vehicleId } }),
+          tx.damageReport.findMany({
+            where: { vehicleId: booking.vehicleId },
+            select: { sourceMarkerId: true, part: true, planX: true, planZ: true, status: true },
+          }),
+        ]);
+        if (closed) {
+          const markers = toDamageMarkers(closed.damagesJson, closed.completedAt ?? now);
+          const entries = registerEntriesFromInspection({
+            phase,
+            markers,
+            handoverMarkers: phase === 'RETURN' && handover ? toDamageMarkers(handover.damagesJson, handover.createdAt) : [],
+            vehicleValue: money(vehicle.estimatedValue, booking.currency as 'EUR' | 'USD'),
+            register: register.map((entry) => ({
+              sourceMarkerId: entry.sourceMarkerId,
+              part: entry.part as VehiclePart,
+              planX: entry.planX,
+              planZ: entry.planZ,
+              status: entry.status as DamageStatus,
+            })),
+          });
+          if (entries.length > 0) {
+            await tx.damageReport.createMany({
+              data: entries.map((entry) => ({
+                ...entry,
+                vehicleId: booking.vehicleId,
+                bookingId: booking.id,
+                reportedAt: now,
+              })),
+            });
+          }
+          if (closed.odometerKm !== null && closed.odometerKm > vehicle.odometerKm) {
+            await tx.vehicle.update({ where: { id: vehicle.id }, data: { odometerKm: closed.odometerKm } });
+          }
+        }
         break;
       }
 

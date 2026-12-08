@@ -197,6 +197,42 @@ export const VEHICLE_PARTS = [
 ] as const;
 export type VehiclePart = (typeof VEHICLE_PARTS)[number];
 
+/* -------------------------------------------------------------------------- */
+/* Fleet oversight                                                             */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * TRIP_ONLY: exact position is visible to operations only while a trip is
+ * running. ALWAYS: the owner has opted in to full-time tracking (typical for
+ * business fleets, and the only way to recover a car stolen between trips).
+ */
+export const TRACKING_CONSENTS = ['TRIP_ONLY', 'ALWAYS'] as const;
+export type TrackingConsent = (typeof TRACKING_CONSENTS)[number];
+
+export const DAMAGE_KINDS = ['SCRATCH', 'DENT', 'CHIP', 'CRACK', 'SCUFF', 'TEAR', 'OTHER'] as const;
+export type DamageKind = (typeof DAMAGE_KINDS)[number];
+
+export const DAMAGE_STATUSES = ['OPEN', 'UNDER_CLAIM', 'ACCEPTED_WEAR', 'REPAIRED'] as const;
+export type DamageStatus = (typeof DAMAGE_STATUSES)[number];
+
+export const DAMAGE_SOURCES = ['HANDOVER', 'RETURN', 'OWNER', 'RENTER', 'ADMIN'] as const;
+export type DamageSource = (typeof DAMAGE_SOURCES)[number];
+
+export const DAMAGE_ATTRIBUTIONS = ['PRE_EXISTING', 'TRIP', 'UNATTRIBUTED'] as const;
+export type DamageAttribution = (typeof DAMAGE_ATTRIBUTIONS)[number];
+
+export const MECHANICAL_SOURCES = ['TELEMATICS', 'WORKSHOP', 'OWNER', 'INSPECTION', 'ADMIN'] as const;
+export type MechanicalSource = (typeof MECHANICAL_SOURCES)[number];
+
+export const TYRE_SEASONS = ['SUMMER', 'WINTER', 'ALL_SEASON'] as const;
+export type TyreSeason = (typeof TYRE_SEASONS)[number];
+
+export const FAULT_SEVERITIES = ['INFO', 'WARNING', 'CRITICAL'] as const;
+export type FaultSeverity = (typeof FAULT_SEVERITIES)[number];
+
+export const SERVICE_KINDS = ['SERVICE', 'TYRES', 'BRAKES', 'BATTERY', 'REPAIR', 'INSPECTION'] as const;
+export type ServiceKind = (typeof SERVICE_KINDS)[number];
+
 /** Money is always integer minor units (cents / piastres) + a currency. */
 export interface Money {
   readonly amount: number;

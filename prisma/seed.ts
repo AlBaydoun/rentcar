@@ -5,6 +5,7 @@
  */
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { seedFleet } from './seed-fleet';
 
 const prisma = new PrismaClient();
 
@@ -133,6 +134,10 @@ async function main() {
     prisma.review.deleteMany(),
     prisma.claim.deleteMany(),
     prisma.inspection.deleteMany(),
+    prisma.vehiclePing.deleteMany(),
+    prisma.damageReport.deleteMany(),
+    prisma.mechanicalReport.deleteMany(),
+    prisma.serviceRecord.deleteMany(),
     prisma.bookingEvent.deleteMany(),
     prisma.booking.deleteMany(),
     prisma.availabilityBlock.deleteMany(),
@@ -382,6 +387,8 @@ async function main() {
     renterIndex: number;
     vehicleIndex: number;
     message: string;
+    /** Pins the window in hours from now, for trips whose state depends on the clock. */
+    hours?: { start: number; end: number };
   }[] = [
     { status: 'AWAITING_OWNER_APPROVAL', startOffset: 9, days: 4, tier: 'PLUS', renterIndex: 0, vehicleIndex: 1, message: 'Driving to Leipzig for a wedding — two adults, no pets. Happy to send anything else you need.' },
     { status: 'AWAITING_OWNER_APPROVAL', startOffset: 5, days: 2, tier: 'MAX', renterIndex: 1, vehicleIndex: 5, message: 'First time renting here. I can do a video call if that helps.' },
@@ -391,13 +398,19 @@ async function main() {
     { status: 'COMPLETED', startOffset: -45, days: 3, tier: 'PLUS', renterIndex: 0, vehicleIndex: 2, message: 'Weekend in the Harz.' },
     { status: 'DECLINED', startOffset: 20, days: 10, tier: 'BASIC', renterIndex: 1, vehicleIndex: 4, message: 'Would love to take this for a road trip.' },
     { status: 'AWAITING_OWNER_APPROVAL', startOffset: 14, days: 3, tier: 'PLUS', renterIndex: 2, vehicleIndex: 15, message: 'Need something for the mountains — is it fine on the Faraya road in March?' },
+    // Ended two and a half hours ago and still out — whenever the seed is run.
+    { status: 'ACTIVE', startOffset: -3, days: 3, tier: 'PLUS', renterIndex: 1, vehicleIndex: 6, message: 'Baltic coast for a long weekend, back Sunday.', hours: { start: -74.5, end: -2.5 } },
   ];
 
   for (const [index, scenario] of scenarios.entries()) {
     const vehicle = vehicles[scenario.vehicleIndex % vehicles.length];
     const renter = renters[scenario.renterIndex % renters.length];
-    const start = daysFromNow(scenario.startOffset);
-    const end = daysFromNow(scenario.startOffset + scenario.days);
+    const start = scenario.hours
+      ? new Date(Date.now() + scenario.hours.start * 3_600_000)
+      : daysFromNow(scenario.startOffset);
+    const end = scenario.hours
+      ? new Date(Date.now() + scenario.hours.end * 3_600_000)
+      : daysFromNow(scenario.startOffset + scenario.days);
     const currency = vehicle.country === 'DE' ? 'EUR' : 'USD';
 
     const rental = vehicle.dailyRate * scenario.days;
@@ -412,6 +425,11 @@ async function main() {
     const vat = Math.round((serviceFee + commission + insurance) * vatRate);
     const total = ownerGross + insurance + serviceFee + vat;
     const deposit = vehicle.country === 'DE' ? 60_000 : 50_000;
+
+    // A request is made, then decided, then the trip starts — in that order,
+    // even for trips that are already over.
+    const createdAt = new Date(Math.min(Date.now() - (index + 1) * 3_600_000 * 6, start.getTime() - 4 * 86_400_000));
+    const decidedAt = new Date(Math.min(Date.now() - 86_400_000, start.getTime() - 2 * 86_400_000));
 
     const booking = await prisma.booking.create({
       data: {
@@ -447,14 +465,14 @@ async function main() {
         includedKm: (vehicle.country === 'DE' ? 250 : 150) * scenario.days,
         renterMessage: scenario.message,
         approvalDeadline: scenario.status === 'AWAITING_OWNER_APPROVAL' ? new Date(Date.now() + 11 * 3_600_000) : null,
-        decidedAt: ['CONFIRMED', 'ACTIVE', 'COMPLETED', 'DECLINED'].includes(scenario.status) ? new Date(Date.now() - 86_400_000) : null,
+        decidedAt: ['CONFIRMED', 'ACTIVE', 'COMPLETED', 'DECLINED'].includes(scenario.status) ? decidedAt : null,
         declineReason: scenario.status === 'DECLINED' ? 'Ten days is longer than I am comfortable lending the car for.' : null,
-        riskScore: [18, 52, 22, 26, 30, 20, 44, 28][index],
-        riskTier: [18, 52, 22, 26, 30, 20, 44, 28][index] >= 35 ? 'MEDIUM' : 'LOW',
+        riskScore: [18, 52, 22, 26, 30, 20, 44, 28, 38][index],
+        riskTier: [18, 52, 22, 26, 30, 20, 44, 28, 38][index] >= 35 ? 'MEDIUM' : 'LOW',
         paymentStatus: ['CONFIRMED', 'ACTIVE'].includes(scenario.status) ? 'AUTHORIZED' : scenario.status === 'COMPLETED' ? 'CAPTURED' : 'NONE',
-        authorizedAt: ['CONFIRMED', 'ACTIVE', 'COMPLETED'].includes(scenario.status) ? new Date(Date.now() - 86_400_000) : null,
+        authorizedAt: ['CONFIRMED', 'ACTIVE', 'COMPLETED'].includes(scenario.status) ? decidedAt : null,
         capturedAt: ['ACTIVE', 'COMPLETED'].includes(scenario.status) ? start : null,
-        createdAt: new Date(Date.now() - (index + 1) * 3_600_000 * 6),
+        createdAt,
       },
     });
 
@@ -518,6 +536,9 @@ async function main() {
       });
     }
   }
+
+  console.log('Fitting telematics and recording fleet condition…');
+  await seedFleet(prisma, { adminId: admin.id });
 
   const counts = {
     users: await prisma.user.count(),
