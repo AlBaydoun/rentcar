@@ -161,6 +161,39 @@ keyed child that remounts in the same commit does not.
 
 ---
 
+## The operations console
+
+The console is product, not marketing, and it keeps the same system with
+three additions.
+
+**Colour means urgency, and only there.** Red is act now, yellow is today,
+and everything that can wait until this week stays neutral. "High" is not a
+colour — a meter stays neutral until it crosses a line that matters. Amber
+remains the primary action; steel and cedar remain the two markets. Neither is
+borrowed to mean a status.
+
+**On the map, shape is state.** A trip pulses (static under reduced motion), a
+parked car is a dot, a grounded car is a square. A car whose exact position
+operations may not see is a dashed ring and a dashed area — never a pin
+claiming a precision the data does not have. Speeding is marked as a hollow
+ring on the route so it cannot be mistaken for a car in the same yellow.
+The tiles are darkened with a filter on the tile layer only, so pins and
+trails keep their true colours.
+
+**The car plan is shared geometry.** `CarPlan` draws the car top-down, front
+up, driver's side left, in the damage register's own coordinates — the frame
+the 3D inspection model projects into. A dent the renter tapped on the model
+sits in the same place on operations' plan. Open damage is solid; repaired or
+accepted wear is dashed, so history stays visible without competing.
+
+On a phone the car file puts its actions and phone numbers first: grounding a
+car or calling a renter is what someone does from a phone.
+
+Leaflet's stylesheet loads after `globals.css` and ties on specificity for
+some controls; overrides that must win carry `.fleet-map.leaflet-container`.
+
+---
+
 ## Stacking
 
 Semantic, never arbitrary:

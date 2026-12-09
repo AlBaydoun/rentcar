@@ -41,10 +41,11 @@ Password for all of them: `karrent2026`
 | --- | --- |
 | `npm run dev` | Development server |
 | `npm run build` | Production build (runs `prisma generate` first) |
-| `npm test` | Domain test suite (152 tests, no database needed) |
+| `npm test` | Domain test suite (217 tests, no database needed) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run db:reset` | Drop, recreate and reseed the database |
 | `npm run db:studio` | Prisma Studio |
+| `npm run telematics:ping -- <unit> [url]` | Sends one signed telematics reading for a car, as the provider would |
 
 ---
 
@@ -103,6 +104,47 @@ part worth reading first.
 | `cancellation.ts` | Policy ladders, grace windows, asymmetric owner penalties |
 | `inspection.ts` | Handover/return records, damage estimation, return settlement |
 | `ledger.ts` | Double-entry entries that balance to zero, payout scheduling, authorisation validity |
+| `fleet/telemetry.ts` | Device freshness, the position-disclosure rule, trip-trace analysis (speed, distance, GPS-glitch filtering) |
+| `fleet/geofence.ts` | Point-in-polygon against real market borders, with a tolerance band for GPS drift |
+| `fleet/usage.ts` | Trip time and distance against the booking, with a projection; period usage against owners' monthly caps |
+| `fleet/damage.ts` | The lifelong damage register: inspection sync, matching re-marked damage by place, legal status moves |
+| `fleet/mechanical.ts` | Tyres, brakes, oil, batteries, fault codes, service clock and TÜV/Mécanique → roadworthy, attention or unsafe |
+| `fleet/alerts.ts` | The operations queue, derived from all of the above every time rather than stored |
+
+---
+
+## Fleet operations
+
+`/admin` is the operations console. Sign in as `admin@karrent.app`.
+
+- **Where every car is.** Each listed car carries a telematics unit. A
+  provider posts readings to `POST /api/telematics`, signed with
+  `TELEMATICS_WEBHOOK_SECRET` (HMAC-SHA256 over `timestamp.body`, five-minute
+  replay window). Trips are traced on a street map, checked for speed and
+  geofenced to their market unless the booking carries a cross-border permit.
+- **How hard it is used, against which limits.** Time and distance against the
+  booking, projected forward once enough of the trip has passed to mean
+  something; owners' monthly caps on days and kilometres. The day cap is
+  enforced when a booking is requested.
+- **Scratches and dents.** A register for the life of the car, pinned on a
+  top-down plan in the same coordinates the 3D inspection uses. Closed
+  inspections feed it automatically with the same "new since handover" rule
+  billing uses, and trip damage can be put under claim from the register.
+- **Mechanical condition.** Readings from the unit and the workshop, assessed
+  into roadworthy, needs attention, or unsafe to rent. Unsafe is only ever a
+  legal or safety line. A grounded car cannot be returned to service while
+  its own latest reading still says unsafe — the way back is to record the
+  repair.
+
+The map defaults to OpenStreetMap's tiles, which are for light use only. For
+production set `NEXT_PUBLIC_MAP_TILE_URL` and `NEXT_PUBLIC_MAP_ATTRIBUTION` to
+a licensed provider, and `NEXT_PUBLIC_MAP_TILES_DARK=true` if its style is
+already dark.
+
+The seed is a snapshot: its trips are live when it runs and then age like
+real ones would. An hour later the units read as stale; a day later the
+console reports them silent mid-trip. Run `npm run db:reset` to bring the
+scenarios back, or post readings with `telematics:ping`.
 
 ### Two markets, modelled rather than approximated
 
@@ -212,6 +254,13 @@ documents its market requires, and cannot be booked until those clear.
 - **Risk scores are explainable by construction.** `assessRisk` returns an
   array of factors, each with points and a sentence, because an owner handing
   over their own car needs to be able to disagree with the reasoning.
+- **A private car is not tracked between trips.** Exact positions are kept only
+  while a trip runs — the period the platform is responsible for — unless the
+  owner opts in to full-time tracking (`trackingConsent = ALWAYS`, the norm for
+  business fleets and the only way to find a car stolen between trips).
+  Otherwise an off-trip fix is rounded to about a kilometre *before it is
+  written*, not merely hidden on screen; odometer, battery and fault codes
+  still come through in full.
 
 ---
 
@@ -221,12 +270,16 @@ documents its market requires, and cannot be booked until those clear.
 npm test
 ```
 
-152 tests over the domain layer, needing no database: money arithmetic and
+217 tests over the domain layer, needing no database: money arithmetic and
 allocation, day counting and grace periods, seasonal and market differences,
 cross-border rules, eligibility edge cases (licence expiring mid-trip, name
 mismatch, IDP requirements, premium-category minimums), availability buffers,
-state-machine invariants, cancellation ladders, return settlement caps, and
-double-entry ledger balance.
+state-machine invariants, cancellation ladders, return settlement caps,
+double-entry ledger balance — and for the fleet: geofencing against real
+borders (including coastal cities and border towns), speed runs and GPS
+glitches, usage projections and month-straddling caps, damage matching across
+trips, every mechanical safety line, alert priority, and webhook signatures
+(tampering, replay, grafted timestamps).
 
 ---
 
@@ -245,3 +298,6 @@ This runs on SQLite for local development. To deploy:
    checks; the admin queue is where a human takes over.
 5. Schedule `expireStaleRequests()` so unanswered requests release the
    calendar.
+6. Connect a telematics provider to `POST /api/telematics` and set
+   `TELEMATICS_WEBHOOK_SECRET` (`openssl rand -hex 32`); the endpoint answers
+   503 until it is set. Set a licensed map tile provider (see Fleet operations).

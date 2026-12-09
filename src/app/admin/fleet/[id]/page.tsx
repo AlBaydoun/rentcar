@@ -122,7 +122,10 @@ export default async function AdminCarPage({ params }: { params: Promise<{ id: s
           <TripsSection car={car} />
         </div>
 
-        <aside className="space-y-8 lg:sticky lg:top-24 lg:self-start" aria-label="Actions and contacts">
+        {/* On a phone the actions and phone numbers come first — grounding a car
+            or calling a renter is what someone does from a phone, and it should
+            not sit five screens below the map. */}
+        <aside className="order-first space-y-8 lg:sticky lg:top-24 lg:order-none lg:self-start" aria-label="Actions and contacts">
           <div>
             <h2 className="text-[13px] font-semibold text-chalk">Market status</h2>
             <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-dim">
