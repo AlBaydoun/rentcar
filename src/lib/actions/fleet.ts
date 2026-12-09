@@ -323,10 +323,19 @@ export async function logServiceAction(
   });
   if (!vehicle) return { ok: false, message: 'Car not found.' };
 
-  const performedAt = new Date(input.performedAt);
-  if (performedAt.getTime() > Date.now() + 3_600_000) {
+  // The form sends a calendar date in the car's own market. Compare it on that
+  // calendar, not as UTC midnight — at half past midnight in Beirut "today" is
+  // already tomorrow in UTC terms, and honest work would be refused as future.
+  const now = new Date();
+  const zone = vehicle.country === 'DE' ? 'Europe/Berlin' : 'Asia/Beirut';
+  const marketToday = now.toLocaleDateString('en-CA', { timeZone: zone });
+  const day = input.performedAt.slice(0, 10);
+  if (day > marketToday) {
     return { ok: false, errors: { performedAt: 'Work cannot be recorded before it has happened.' } };
   }
+  // Today's work is recorded as now; earlier work at midday, which falls on the
+  // same calendar date in both markets.
+  const performedAt = day === marketToday ? now : new Date(`${day}T12:00:00Z`);
   const previous = vehicle.mechanical[0];
   if (previous && input.odometerKm < previous.odometerKm && performedAt > previous.recordedAt) {
     return {

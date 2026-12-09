@@ -286,3 +286,210 @@ body {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Fleet map                                                                   */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * Leaflet stacks its panes at z-index 400 and up. Isolating the map keeps all
+ * of that inside it, so the sticky console header still sits above the map
+ * instead of the map sliding over it on scroll.
+ */
+.fleet-map {
+  isolation: isolate;
+  z-index: var(--z-base);
+  background: var(--color-ink-950);
+  font-family: var(--font-sans);
+}
+
+/*
+ * The default tiles are a light style. Inverting them and turning the hue back
+ * round keeps water blue and parks green while making the land dark; only the
+ * tile layer is filtered, so pins and trails keep their real colours.
+ */
+.fleet-map:not([data-dark-tiles]) .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.88) contrast(0.88) saturate(0.4);
+}
+
+.fleet-map .leaflet-bar {
+  border: 1px solid var(--hairline);
+  box-shadow: none;
+}
+.fleet-map .leaflet-bar a {
+  background: var(--color-ink-880);
+  color: var(--color-chalk);
+  border-bottom-color: var(--hairline);
+}
+.fleet-map .leaflet-bar a:hover {
+  background: var(--color-ink-850);
+}
+.fleet-map .leaflet-control-attribution {
+  background: oklch(0.145 0.008 262 / 0.82);
+  color: var(--color-slate-dim);
+  font-size: 10.5px;
+}
+.fleet-map .leaflet-control-attribution a {
+  color: var(--color-mist);
+}
+
+.fleet-map .leaflet-popup-content-wrapper,
+.fleet-map .leaflet-popup-tip {
+  background: var(--color-ink-880);
+  color: var(--color-chalk);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: 0 4px 8px oklch(0 0 0 / 0.35);
+}
+.fleet-map .leaflet-popup-content-wrapper {
+  border-radius: var(--radius-md);
+}
+.fleet-map .leaflet-popup-content {
+  margin: 12px 14px;
+  min-width: 200px;
+}
+.fleet-map .leaflet-popup-content p {
+  margin: 0;
+}
+.fleet-map a.leaflet-popup-close-button {
+  color: var(--color-slate-dim);
+}
+.fleet-map .leaflet-tooltip {
+  background: var(--color-ink-880);
+  color: var(--color-chalk);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: none;
+}
+
+.fleet-popup__title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.fleet-popup__meta {
+  margin-top: 2px !important;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--color-slate-dim);
+}
+.fleet-popup__line {
+  margin-top: 8px !important;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-mist);
+}
+.fleet-popup__note {
+  margin-top: 6px !important;
+  font-size: 11.5px;
+  color: var(--color-slate-dim);
+}
+.fleet-popup__link {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--color-amber-400) !important;
+}
+
+/* Urgency is the only thing colour encodes on the map. */
+.fleet-urgency-critical { --pin: var(--color-danger); }
+.fleet-urgency-high { --pin: var(--color-warn); }
+.fleet-urgency-medium { --pin: var(--color-chalk); }
+.fleet-urgency-none { --pin: var(--color-mist); }
+
+.fleet-pin {
+  position: relative;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+}
+.fleet-pin > span {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--pin);
+  box-shadow: 0 0 0 2px var(--color-ink-950);
+}
+.fleet-pin--trip > span {
+  width: 12px;
+  height: 12px;
+}
+.fleet-pin--trip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1.5px solid var(--pin);
+  animation: fleet-pulse 2.4s var(--ease-out-quint) infinite;
+}
+.fleet-pin--grounded > span {
+  border-radius: 2px;
+  background: var(--color-ink-950);
+  border: 2px solid var(--pin);
+}
+.fleet-pin--area > span {
+  width: 16px;
+  height: 16px;
+  background: color-mix(in oklch, var(--pin) 16%, transparent);
+  border: 1.5px dashed var(--pin);
+  box-shadow: none;
+}
+
+@keyframes fleet-pulse {
+  from { transform: scale(0.45); opacity: 0.9; }
+  to { transform: scale(1.55); opacity: 0; }
+}
+
+.fleet-area {
+  stroke: var(--pin);
+  fill: var(--pin);
+  fill-opacity: 0.08;
+  stroke-dasharray: 3 4;
+}
+.fleet-trail {
+  stroke: var(--color-chalk);
+  stroke-opacity: 0.72;
+  fill: none;
+  stroke-linejoin: round;
+}
+.fleet-trail-start {
+  stroke: var(--color-chalk);
+  stroke-width: 2;
+  fill: var(--color-ink-950);
+}
+.fleet-speeding {
+  stroke: var(--color-warn);
+  stroke-width: 2;
+  fill: var(--color-ink-950);
+  fill-opacity: 1;
+}
+
+/* The key beside the map uses the same shapes as the map. */
+.fleet-key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--color-mist);
+}
+.fleet-key--trip {
+  background: var(--color-mist);
+  box-shadow: 0 0 0 2px var(--color-ink-900), 0 0 0 3.5px var(--color-mist);
+  width: 8px;
+  height: 8px;
+}
+.fleet-key--area {
+  background: transparent;
+  border: 1px dashed var(--color-mist);
+}
+.fleet-key--grounded {
+  border-radius: 2px;
+  background: transparent;
+  border: 2px solid var(--color-mist);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fleet-pin--trip::before {
+    animation: none;
+    opacity: 0.6;
+    transform: scale(1.15);
+  }
+}
