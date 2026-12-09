@@ -324,12 +324,18 @@ body {
 .fleet-map .leaflet-bar a:hover {
   background: var(--color-ink-850);
 }
-.fleet-map .leaflet-control-attribution {
-  background: oklch(0.145 0.008 262 / 0.82);
+/*
+ * Leaflet's stylesheet loads after this one and styles the attribution with
+ * a selector of equal weight, so the console's version carries one more
+ * class — otherwise it silently loses and renders a near-white strip with
+ * light text on it.
+ */
+.fleet-map.leaflet-container .leaflet-control-attribution {
+  background: oklch(0.145 0.008 262 / 0.9);
   color: var(--color-slate-dim);
   font-size: 10.5px;
 }
-.fleet-map .leaflet-control-attribution a {
+.fleet-map.leaflet-container .leaflet-control-attribution a {
   color: var(--color-mist);
 }
 
