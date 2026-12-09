@@ -165,10 +165,26 @@ export function alertsFor(car: CarSignals): FleetAlert[] {
       'Not reporting during a trip',
       `Last heard from ${silentFor === 'ever' ? 'never' : `${silentFor} ago`}. Unplugged units are the first sign of a theft.`,
     );
-  } else if (car.device === 'OFFLINE' && !car.grounded) {
-    push('offline', 'MEDIUM', 'DEVICE', 'Telematics unit offline', `Silent for ${silentFor}. The car can still be rented, but cannot be tracked on its next trip.`);
+  } else if (car.device === 'OFFLINE') {
+    // Every car is tracked at all times, so a silent unit means nobody knows
+    // where the car is — grounded or not, that is today's problem.
+    push(
+      'offline',
+      'HIGH',
+      'DEVICE',
+      'Position unknown — telematics unit offline',
+      `Silent for ${silentFor}. Check with the owner: an unplugged unit is often the first sign of a theft.`,
+    );
   } else if (car.device === 'NO_DEVICE' && car.listed) {
-    push('no-device', 'MEDIUM', 'DEVICE', 'No telematics unit fitted', 'Trips in this car cannot be tracked, checked for speed or geofenced.');
+    // Owners are told a unit is fitted before a car goes live; one listed without
+    // it breaks that condition and cannot be located at all.
+    push(
+      'no-device',
+      'HIGH',
+      'DEVICE',
+      'Listed without a telematics unit',
+      'This car cannot be located, parked or on a trip, and its trips cannot be checked for speed or geofenced. Fit a unit before its next booking.',
+    );
   }
 
   return alerts.sort(

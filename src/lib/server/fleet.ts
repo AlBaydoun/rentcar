@@ -33,7 +33,6 @@ import type {
   DamageSource,
   DamageStatus,
   FuelType,
-  TrackingConsent,
   TyreSeason,
   VehiclePart,
 } from '@/lib/domain/types';
@@ -147,7 +146,6 @@ export interface FleetCar {
   readonly listed: boolean;
 
   readonly telematicsId: string | null;
-  readonly consent: TrackingConsent;
   readonly device: DeviceState;
   readonly lastPingAt: Date | null;
   readonly lastSpeedKph: number | null;
@@ -217,7 +215,6 @@ function buildFleetCar(vehicle: FleetVehicle, now: Date): FleetCar {
   const country = vehicle.country as CountryCode;
   const config = getCountry(country);
   const currency = (country === 'DE' ? 'EUR' : 'USD') as Currency;
-  const consent = vehicle.trackingConsent as TrackingConsent;
 
   // ---- Position and device -----------------------------------------------------
   const active = vehicle.bookings.find((booking) =>
@@ -226,7 +223,6 @@ function buildFleetCar(vehicle: FleetVehicle, now: Date): FleetCar {
   const onTrip = Boolean(active);
   const device = deviceState({ hasDevice: Boolean(vehicle.telematicsId), lastPingAt: vehicle.lastPingAt, now });
   const position = disclosedPosition({
-    consent,
     onTrip,
     lastPosition:
       vehicle.lastLat !== null && vehicle.lastLng !== null
@@ -415,7 +411,6 @@ function buildFleetCar(vehicle: FleetVehicle, now: Date): FleetCar {
     grounded,
     listed,
     telematicsId: vehicle.telematicsId,
-    consent,
     device,
     lastPingAt: vehicle.lastPingAt,
     lastSpeedKph: vehicle.lastSpeedKph,

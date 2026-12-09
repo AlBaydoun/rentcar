@@ -201,14 +201,6 @@ export type VehiclePart = (typeof VEHICLE_PARTS)[number];
 /* Fleet oversight                                                             */
 /* -------------------------------------------------------------------------- */
 
-/**
- * TRIP_ONLY: exact position is visible to operations only while a trip is
- * running. ALWAYS: the owner has opted in to full-time tracking (typical for
- * business fleets, and the only way to recover a car stolen between trips).
- */
-export const TRACKING_CONSENTS = ['TRIP_ONLY', 'ALWAYS'] as const;
-export type TrackingConsent = (typeof TRACKING_CONSENTS)[number];
-
 export const DAMAGE_KINDS = ['SCRATCH', 'DENT', 'CHIP', 'CRACK', 'SCUFF', 'TEAR', 'OTHER'] as const;
 export type DamageKind = (typeof DAMAGE_KINDS)[number];
 

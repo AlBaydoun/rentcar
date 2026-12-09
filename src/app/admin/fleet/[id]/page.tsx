@@ -261,7 +261,7 @@ function WhereSection({ car, now }: { car: FleetCarDetail; now: Date }) {
     <section aria-labelledby="where">
       <SectionTitle id="where" title="Where it is">
         <span className="text-[12px] text-slate-dim">
-          {car.position.precision === 'EXACT' ? 'Exact position' : car.position.precision === 'AREA' ? 'Area only' : 'No position'}
+          {car.position.precision === 'EXACT' ? 'Exact position' : car.position.precision === 'AREA' ? 'Approximate' : 'No position'}
         </span>
       </SectionTitle>
       <div className="mt-5">
@@ -306,9 +306,9 @@ function WhereSection({ car, now }: { car: FleetCarDetail; now: Date }) {
             { label: 'Odometer', value: <span className="numeric">{fmtKm(car.odometerKm)}</span> },
             { label: 'Unit', value: <span className="numeric">{car.telematicsId ?? 'None fitted'}</span> },
             {
-              label: 'Tracking consent',
-              value: car.consent === 'ALWAYS' ? 'Full-time' : 'Trips only',
-              hint: car.consent === 'ALWAYS' ? 'Owner opted in' : 'The default',
+              label: 'Tracking',
+              value: car.telematicsId ? 'Always on' : 'Not possible',
+              hint: car.telematicsId ? 'Between trips too' : 'No unit fitted',
             },
           ]}
         />

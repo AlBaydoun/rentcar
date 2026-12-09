@@ -1,8 +1,6 @@
 import 'server-only';
 import { prisma } from '@/lib/db';
 import { parseFaultCodes } from '@/lib/domain/fleet/mechanical';
-import { storedPosition } from '@/lib/domain/fleet/telemetry';
-import type { TrackingConsent } from '@/lib/domain/types';
 import type { TelematicsPayload } from '@/lib/validation';
 import { ON_TRIP_STATUSES } from './fleet';
 
@@ -21,7 +19,7 @@ const MAX_SKEW_MS = 5 * 60_000;
 
 export type IngestResult =
   | { status: 'UNKNOWN_DEVICE' }
-  | { status: 'ACCEPTED'; vehicleId: string; accepted: number; rejected: number; coarsened: number };
+  | { status: 'ACCEPTED'; vehicleId: string; accepted: number; rejected: number };
 
 export async function ingestTelematics(payload: TelematicsPayload, now = new Date()): Promise<IngestResult> {
   const vehicle = await prisma.vehicle.findUnique({
@@ -33,7 +31,6 @@ export async function ingestTelematics(payload: TelematicsPayload, now = new Dat
   });
   if (!vehicle) return { status: 'UNKNOWN_DEVICE' };
 
-  const consent = vehicle.trackingConsent as TrackingConsent;
   const trip = vehicle.bookings[0] ?? null;
 
   const readings = payload.readings
@@ -45,19 +42,18 @@ export async function ingestTelematics(payload: TelematicsPayload, now = new Dat
     .sort((a, b) => a.at.getTime() - b.at.getTime());
   const rejected = payload.readings.length - readings.length;
 
-  let coarsened = 0;
   const rows = readings.map((reading) => {
     // A reading belongs to the trip only if it was taken during it — a late
     // delivery from the evening before pickup is still the owner's evening.
+    // Tracking is always on, so the position is kept either way; the booking
+    // link is what puts it on the trip's trace.
     const bookingId = trip && reading.at >= trip.startAt ? trip.id : null;
-    const stored = storedPosition({ lat: reading.lat, lng: reading.lng }, { onTrip: Boolean(bookingId), consent });
-    if (stored.coarsened) coarsened += 1;
     return {
       vehicleId: vehicle.id,
       bookingId,
       recordedAt: reading.at,
-      lat: stored.lat,
-      lng: stored.lng,
+      lat: reading.lat,
+      lng: reading.lng,
       speedKph: Math.round(reading.speedKph),
       heading: reading.heading === undefined ? null : Math.round(reading.heading),
       odometerKm: Math.round(reading.odometerKm),
@@ -68,7 +64,7 @@ export async function ingestTelematics(payload: TelematicsPayload, now = new Dat
   });
 
   if (rows.length === 0) {
-    return { status: 'ACCEPTED', vehicleId: vehicle.id, accepted: 0, rejected, coarsened };
+    return { status: 'ACCEPTED', vehicleId: vehicle.id, accepted: 0, rejected };
   }
 
   const newest = rows[rows.length - 1];
@@ -131,5 +127,5 @@ export async function ingestTelematics(payload: TelematicsPayload, now = new Dat
       : []),
   ]);
 
-  return { status: 'ACCEPTED', vehicleId: vehicle.id, accepted: rows.length, rejected, coarsened };
+  return { status: 'ACCEPTED', vehicleId: vehicle.id, accepted: rows.length, rejected };
 }

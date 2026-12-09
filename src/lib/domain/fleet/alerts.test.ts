@@ -133,6 +133,16 @@ describe('alertsFor', () => {
     ]);
   });
 
+  it('treats a parked car that has gone silent as lost from view, grounded or not', () => {
+    const silent = { device: 'OFFLINE' as const, lastPingAt: new Date(NOW.getTime() - 3 * 86_400_000) };
+    expect(alertsFor(signals(silent))[0]).toMatchObject({ priority: 'HIGH', category: 'DEVICE' });
+    expect(alertsFor(signals({ ...silent, grounded: true, listed: false }))[0]?.priority).toBe('HIGH');
+  });
+
+  it('flags a listed car with no unit at all, since it can never be located', () => {
+    expect(alertsFor(signals({ device: 'NO_DEVICE', lastPingAt: null }))[0]).toMatchObject({ priority: 'HIGH', title: 'Listed without a telematics unit' });
+  });
+
   it('chases trip damage nobody has claimed', () => {
     const alerts = alertsFor(signals({ damage: { ...clean, open: 1, unclaimedTripDamage: 1 } }));
     expect(alerts[0].category).toBe('DAMAGE');

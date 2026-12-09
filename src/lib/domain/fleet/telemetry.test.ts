@@ -5,7 +5,6 @@ import {
   disclosedPosition,
   formatAge,
   haversineKm,
-  storedPosition,
   type TracePing,
 } from './telemetry';
 import { marketPosition } from './geofence';
@@ -84,38 +83,19 @@ describe('disclosedPosition', () => {
   const exact = { lat: 52.5, lng: 13.4 };
   const area = { lat: 52.51, lng: 13.41 };
 
-  it('shows the exact position for the duration of a trip', () => {
-    const result = disclosedPosition({ consent: 'TRIP_ONLY', onTrip: true, lastPosition: exact, areaPosition: area });
-    expect(result.precision).toBe('EXACT');
-    expect(result.point).toEqual(exact);
+  it('shows the exact position on a trip and between trips alike', () => {
+    expect(disclosedPosition({ onTrip: true, lastPosition: exact, areaPosition: area })).toMatchObject({ precision: 'EXACT', point: exact });
+    expect(disclosedPosition({ onTrip: false, lastPosition: exact, areaPosition: area })).toMatchObject({ precision: 'EXACT', point: exact });
   });
 
-  it('shows only the area between trips unless the owner opted in', () => {
-    const tripOnly = disclosedPosition({ consent: 'TRIP_ONLY', onTrip: false, lastPosition: exact, areaPosition: area });
-    expect(tripOnly.precision).toBe('AREA');
-    expect(tripOnly.point).toEqual(area);
-
-    const always = disclosedPosition({ consent: 'ALWAYS', onTrip: false, lastPosition: exact, areaPosition: area });
-    expect(always.precision).toBe('EXACT');
+  it('falls back to the listing area only for a car that has never reported', () => {
+    expect(disclosedPosition({ onTrip: false, lastPosition: null, areaPosition: area })).toMatchObject({ precision: 'AREA', point: area });
   });
 
-  it('admits it when a trip has no position yet', () => {
-    const result = disclosedPosition({ consent: 'ALWAYS', onTrip: true, lastPosition: null, areaPosition: area });
+  it('admits it when a trip has no position, rather than showing the listing', () => {
+    const result = disclosedPosition({ onTrip: true, lastPosition: null, areaPosition: area });
     expect(result.precision).toBe('NONE');
     expect(result.point).toBeNull();
-  });
-});
-
-describe('storedPosition', () => {
-  const fix = { lat: 52.520_814, lng: 13.409_421 };
-
-  it('keeps the exact fix during a trip, or with full-time consent', () => {
-    expect(storedPosition(fix, { onTrip: true, consent: 'TRIP_ONLY' })).toEqual({ ...fix, coarsened: false });
-    expect(storedPosition(fix, { onTrip: false, consent: 'ALWAYS' }).coarsened).toBe(false);
-  });
-
-  it('never stores an exact off-trip fix without consent', () => {
-    expect(storedPosition(fix, { onTrip: false, consent: 'TRIP_ONLY' })).toEqual({ lat: 52.52, lng: 13.41, coarsened: true });
   });
 });
 

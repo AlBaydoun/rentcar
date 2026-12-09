@@ -1,13 +1,15 @@
 import { marketPosition } from './geofence';
-import type { CountryCode, GeoPoint, TrackingConsent } from '../types';
+import type { CountryCode, GeoPoint } from '../types';
 
 /**
- * Telematics: where a car is, how fresh that knowledge is, and how much of it
- * operations is allowed to see.
+ * Telematics: where a car is, and how fresh that knowledge is.
  *
- * Every function here is pure. The ingest endpoint, the seed and the admin
- * console all go through the same rules, so the disclosure policy cannot drift
- * between the place that stores a position and the place that shows it.
+ * Every car is tracked at all times — between trips as well as during them.
+ * Owners agree to it when they list (the listing flow and the privacy policy
+ * both say so), and operations sees each car exactly where it last reported.
+ *
+ * Every function here is pure; the ingest endpoint, the seed and the console
+ * all go through the same rules.
  */
 
 const MINUTE = 60_000;
@@ -79,9 +81,15 @@ export function haversineKm(a: GeoPoint, b: GeoPoint): number {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Disclosure                                                                  */
+/* Position                                                                    */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * EXACT: where the unit last reported. AREA: the unit has never reported, so
+ * the best available answer is the area on the car's listing — drawn as an
+ * approximation, never as a pin. NONE: on a trip with no report at all, where
+ * the listing area would be actively misleading.
+ */
 export type PositionPrecision = 'EXACT' | 'AREA' | 'NONE';
 
 export interface PositionDisclosure {
@@ -90,59 +98,26 @@ export interface PositionDisclosure {
   readonly reason: string;
 }
 
-/**
- * What operations may see of a car's position.
- *
- * A peer-to-peer car is somebody's private car between trips. Tracking it
- * full-time would be tracking its owner, so by default the exact position is
- * disclosed only while a trip is running — the period the platform is actually
- * responsible for. Outside a trip operations sees the same approximate area a
- * renter sees on the listing, unless the owner has opted in to full-time
- * tracking.
- */
+/** Where operations sees a car. Tracking is always on, so this is exact whenever a position exists. */
 export function disclosedPosition(input: {
-  consent: TrackingConsent;
   onTrip: boolean;
   lastPosition: GeoPoint | null;
   areaPosition: GeoPoint;
 }): PositionDisclosure {
-  if (input.onTrip) {
-    return input.lastPosition
-      ? { point: input.lastPosition, precision: 'EXACT', reason: 'On a trip, so tracked for its duration.' }
-      : { point: null, precision: 'NONE', reason: 'On a trip, but the unit has not reported a position yet.' };
-  }
-  if (input.consent === 'ALWAYS' && input.lastPosition) {
+  if (input.lastPosition) {
     return {
       point: input.lastPosition,
       precision: 'EXACT',
-      reason: 'The owner has opted in to full-time tracking.',
+      reason: input.onTrip ? 'On a trip. Tracked at all times.' : 'Parked. Tracked at all times, between trips too.',
     };
+  }
+  if (input.onTrip) {
+    return { point: null, precision: 'NONE', reason: 'On a trip, but the unit has not reported a position yet.' };
   }
   return {
     point: input.areaPosition,
     precision: 'AREA',
-    reason: 'Between trips this is the owner’s private car, so only its area is shown.',
-  };
-}
-
-/**
- * What is written to the database for a position the unit reports.
- *
- * Display rules are not enough on their own: a position that is stored can be
- * queried, exported or leaked. So between trips, for an owner who has not opted
- * in, the exact fix is never kept — it is rounded to two decimal places (about
- * a kilometre) before it is written. Odometer, battery and fuel still come
- * through in full; they say nothing about where the owner has been.
- */
-export function storedPosition(
-  point: GeoPoint,
-  context: { onTrip: boolean; consent: TrackingConsent },
-): GeoPoint & { coarsened: boolean } {
-  if (context.onTrip || context.consent === 'ALWAYS') return { ...point, coarsened: false };
-  return {
-    lat: Math.round(point.lat * 100) / 100,
-    lng: Math.round(point.lng * 100) / 100,
-    coarsened: true,
+    reason: 'The unit has never reported a position, so this is the area on the listing.',
   };
 }
 

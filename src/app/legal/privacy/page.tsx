@@ -16,8 +16,8 @@ export default async function PrivacyPage() {
         <Container className="max-w-3xl">
           <h1 className="display text-[clamp(2rem,4.5vw,3rem)] text-chalk">Privacy</h1>
           <p className="mt-4 text-[14px] leading-relaxed text-mist">
-            Identity documents are the most sensitive thing this platform holds, so the rules around
-            them are deliberately narrow.
+            Identity documents and the whereabouts of people&rsquo;s cars are the most sensitive
+            things this platform holds, so the rules around them are deliberately narrow.
           </p>
 
           <div className="mt-10 space-y-8">
@@ -29,6 +29,10 @@ export default async function PrivacyPage() {
               {
                 title: 'Addresses are withheld until commitment',
                 body: 'A renter browsing a listing sees an approximate area, not the owner\'s address. The exact address, the registration and the owner\'s phone number are released only once a booking is confirmed and paid.',
+              },
+              {
+                title: 'Listed cars are tracked at all times',
+                body: 'Every listed car carries a telematics unit that reports its position, speed, mileage and condition around the clock, between trips as well as during them. Owners agree to this when they list. Positions are visible to KarRent operations staff, who use them to locate cars, check a trip against its booking, and respond to faults, accidents and theft. Renters never see where a car is beyond its listing area and, once a booking is confirmed, its pickup address.',
               },
               {
                 title: 'Inspection photographs',

@@ -187,7 +187,7 @@ function FleetRow({ car, now }: { car: FleetCar; now: Date }) {
           {car.onTrip && car.ignitionOn && car.lastSpeedKph ? (
             <span className="numeric">{car.lastSpeedKph} km/h</span>
           ) : car.position.precision === 'AREA' ? (
-            'Area only'
+            'Approximate'
           ) : car.position.precision === 'EXACT' ? (
             'Exact position'
           ) : (

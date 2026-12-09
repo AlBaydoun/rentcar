@@ -147,8 +147,9 @@ export default async function AdminOverviewPage() {
           </h2>
           <FleetMap cars={toMapCars(cars)} initialMarket={initialMarket} className="[&_.fleet-map]:h-[440px] xl:[&_.fleet-map]:h-[560px]" />
           <p className="mt-2.5 text-[12px] leading-relaxed text-slate-dim">
-            Exact positions are shown only for trips in progress and for owners who opted in to
-            full-time tracking. Everyone else appears as the area their listing already shows.
+            Every car is tracked at all times, between trips as well as during them, and shown
+            where it last reported. A car whose unit has never reported sits dashed at its
+            listing area.
           </p>
         </section>
       </div>

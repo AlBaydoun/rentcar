@@ -10,8 +10,8 @@ import { cn } from '@/lib/cn';
  *
  * Shape says what a car is doing; colour says how urgently it needs someone.
  * A car on a trip pulses; a parked car is a dot; a grounded car is a square.
- * A car whose exact position operations may not see is drawn as what it is — a
- * dashed area, not a pin pretending to a precision the data does not have.
+ * A car whose unit has never reported is drawn as what it is — a dashed area
+ * at its listing, not a pin pretending to a precision the data does not have.
  *
  * Tiles default to OpenStreetMap's standard layer, darkened in CSS so the map
  * sits in the console instead of glaring out of it. OSM's tile servers are for
@@ -125,7 +125,7 @@ export function FleetMap({
           <p class="fleet-popup__title">${escapeHtml(car.label)}</p>
           <p class="fleet-popup__meta">${escapeHtml(car.plate)} · ${escapeHtml(car.city)}${car.speedKph ? ` · ${car.speedKph} km/h` : ''}</p>
           <p class="fleet-popup__line">${escapeHtml(car.headline)}</p>
-          ${car.precision === 'AREA' ? '<p class="fleet-popup__note">Area only — exact position is not disclosed between trips.</p>' : ''}
+          ${car.precision === 'AREA' ? '<p class="fleet-popup__note">Approximate — the unit has never reported, so this is the listing area.</p>' : ''}
           ${linkToFile ? `<a class="fleet-popup__link" href="/admin/fleet/${encodeURIComponent(car.id)}">Open car file →</a>` : ''}
         </div>`;
 
@@ -236,7 +236,7 @@ function MapLegend() {
         <span className="fleet-key fleet-key--parked" aria-hidden /> Parked
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="fleet-key fleet-key--area" aria-hidden /> Area only
+        <span className="fleet-key fleet-key--area" aria-hidden /> Approximate
       </li>
       <li className="flex items-center gap-1.5">
         <span className="fleet-key fleet-key--grounded" aria-hidden /> Grounded

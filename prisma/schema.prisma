@@ -201,18 +201,16 @@ model Vehicle {
   /// should not find it relisted behind their back.
   statusBeforeSuspension String?
 
-  // Telematics — an OBD unit fitted when the car is listed. Whether operations
-  // may see its exact position off-trip is the owner's call, not ours: see
-  // disclosedPosition() in src/lib/domain/fleet/telemetry.ts.
-  telematicsId    String?   @unique
-  // TRIP_ONLY | ALWAYS
-  trackingConsent String    @default("TRIP_ONLY")
-  lastPingAt      DateTime?
-  lastLat         Float?
-  lastLng         Float?
-  lastSpeedKph    Int?
-  lastFuelLevel   Float?
-  ignitionOn      Boolean   @default(false)
+  // Telematics — an OBD unit fitted when the car is listed. It reports at all
+  // times, between trips as well as during them; owners agree to that when
+  // they list.
+  telematicsId  String?   @unique
+  lastPingAt    DateTime?
+  lastLat       Float?
+  lastLng       Float?
+  lastSpeedKph  Int?
+  lastFuelLevel Float?
+  ignitionOn    Boolean   @default(false)
 
   // Owner-set usage caps; null means uncapped.
   monthlyKmLimit        Int?

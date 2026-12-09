@@ -16,7 +16,7 @@ import {
   registerEntriesFromInspection,
   type KnownDamage,
 } from '../src/lib/domain/fleet/damage';
-import { analyseTrace, haversineKm, storedPosition } from '../src/lib/domain/fleet/telemetry';
+import { analyseTrace, haversineKm } from '../src/lib/domain/fleet/telemetry';
 import { marketPosition } from '../src/lib/domain/fleet/geofence';
 import { money } from '../src/lib/domain/money';
 import type {
@@ -69,7 +69,6 @@ interface Profile {
   inspectionExpiresInDays?: number;
   lastServiceDaysAgo?: number;
   device?: 'NONE' | 'OFFLINE';
-  consent?: 'ALWAYS';
   caps?: { km?: number; days?: number };
   grounded?: string;
   damage?: OwnerDamage[];
@@ -89,7 +88,7 @@ const PROFILES: Record<number, Profile> = {
     damage: [{ part: 'WINDSCREEN', kind: 'CHIP', severity: 'COSMETIC', description: 'Stone chip low on the passenger side, outside the driver’s view', status: 'OPEN', sizeCm: 0.5, daysAgo: 30, offset: { x: 0.45, z: -0.04 } }],
   },
   // Tesla Model 3, Hamburg (business fleet) — healthy.
-  2: { consent: 'ALWAYS' },
+  2: {},
   // Mercedes V-Class, Berlin — grounded by operations on a critical fault.
   3: {
     faults: [
@@ -100,12 +99,11 @@ const PROFILES: Record<number, Profile> = {
     grounded: 'The unit reported a fuel rail pressure fault (P0087): the engine can cut out at speed. Off the market until a workshop clears it.',
     damage: [{ part: 'REAR_BUMPER', kind: 'SCUFF', severity: 'COSMETIC', description: 'Scuff on the rear step from loading', status: 'ACCEPTED_WEAR', sizeCm: 12, daysAgo: 210 }],
   },
-  // Porsche 911, Munich — summer tyres on in December; owner opted in to full tracking.
-  4: { reading: { tyreSeason: 'SUMMER' }, consent: 'ALWAYS', caps: { km: 1200, days: 8 } },
+  // Porsche 911, Munich — summer tyres on in December.
+  4: { reading: { tyreSeason: 'SUMMER' }, caps: { km: 1200, days: 8 } },
   // Fiat 500, Hamburg (business fleet) — pads and oil due.
   5: {
     reading: { brakeFrontPct: 22, oilLifePct: 9 },
-    consent: 'ALWAYS',
     damage: [{ part: 'PASSENGER_SIDE', kind: 'DENT', severity: 'MINOR', description: 'Small dent in the passenger door', status: 'REPAIRED', sizeCm: 3, daysAgo: 95, repairCost: 18_000 }],
   },
   // Audi Q5, Berlin — on an overdue trip.
@@ -115,7 +113,6 @@ const PROFILES: Record<number, Profile> = {
   // Skoda Octavia, Hamburg (business fleet) — service thirteen months ago.
   8: {
     lastServiceDaysAgo: 395,
-    consent: 'ALWAYS',
     caps: { km: 3000 },
     damage: [{ part: 'TRUNK', kind: 'SCRATCH', severity: 'MINOR', description: 'Scratch across the boot lid', status: 'OPEN', sizeCm: 22, daysAgo: 12 }],
   },
@@ -330,7 +327,6 @@ export async function seedFleet(prisma: PrismaClient, context: { adminId: string
     const country = vehicle.country as CountryCode;
     const currency = country === 'DE' ? 'EUR' : 'USD';
     const electric = vehicle.fuelType === 'ELECTRIC';
-    const consent = profile.consent ?? (vehicle.owner.ownerType === 'BUSINESS' ? 'ALWAYS' : 'TRIP_ONLY');
     let odometer = vehicle.odometerKm;
 
     // ---- Where it lives -------------------------------------------------------
@@ -536,17 +532,11 @@ export async function seedFleet(prisma: PrismaClient, context: { adminId: string
     if (!active && profile.device !== 'NONE') {
       const silentFor = profile.device === 'OFFLINE' ? 3 * DAY + 5 * HOUR : (5 + rand() * 200) * 60_000;
       for (let beat = 2; beat >= 0; beat--) {
-        // Written the way the ingest endpoint writes it: coarsened unless the
-        // owner has opted in to full-time tracking.
-        const stored = storedPosition(
-          { lat: home[0] + (rand() - 0.5) * 0.0003, lng: home[1] + (rand() - 0.5) * 0.0003 },
-          { onTrip: false, consent },
-        );
         pings.push({
           bookingId: null,
           recordedAt: new Date(now.getTime() - silentFor - beat * 4 * HOUR),
-          lat: stored.lat,
-          lng: stored.lng,
+          lat: home[0] + (rand() - 0.5) * 0.0003,
+          lng: home[1] + (rand() - 0.5) * 0.0003,
           speedKph: 0,
           heading: null,
           odometerKm: odometer,
@@ -672,7 +662,6 @@ export async function seedFleet(prisma: PrismaClient, context: { adminId: string
         areaLng: area[1],
         odometerKm: odometer,
         telematicsId: profile.device === 'NONE' ? null : `KT-${country}-${String(4100 + index * 37).padStart(5, '0')}`,
-        trackingConsent: consent,
         lastPingAt: last?.recordedAt ?? null,
         lastLat: last?.lat ?? null,
         lastLng: last?.lng ?? null,

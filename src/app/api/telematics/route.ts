@@ -65,7 +65,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unknown device.' }, { status: 404 });
   }
   return NextResponse.json(
-    { accepted: result.accepted, rejected: result.rejected, coarsened: result.coarsened },
+    { accepted: result.accepted, rejected: result.rejected },
     { status: 202 },
   );
 }

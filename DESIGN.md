@@ -173,9 +173,10 @@ remains the primary action; steel and cedar remain the two markets. Neither is
 borrowed to mean a status.
 
 **On the map, shape is state.** A trip pulses (static under reduced motion), a
-parked car is a dot, a grounded car is a square. A car whose exact position
-operations may not see is a dashed ring and a dashed area — never a pin
-claiming a precision the data does not have. Speeding is marked as a hollow
+parked car is a dot, a grounded car is a square. Every car is tracked at all
+times, so almost every car is a precise pin; the exception is a car whose unit
+has never reported, drawn as a dashed ring and area at its listing — never a
+pin claiming a precision the data does not have. Speeding is marked as a hollow
 ring on the route so it cannot be mistaken for a car in the same yellow.
 The tiles are darkened with a filter on the tile layer only, so pins and
 trails keep their true colours.

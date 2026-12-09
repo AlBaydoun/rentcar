@@ -117,11 +117,14 @@ part worth reading first.
 
 `/admin` is the operations console. Sign in as `admin@karrent.app`.
 
-- **Where every car is.** Each listed car carries a telematics unit. A
+- **Where every car is, at all times.** Each listed car carries a telematics
+  unit that reports around the clock, between trips as well as during them. A
   provider posts readings to `POST /api/telematics`, signed with
   `TELEMATICS_WEBHOOK_SECRET` (HMAC-SHA256 over `timestamp.body`, five-minute
-  replay window). Trips are traced on a street map, checked for speed and
-  geofenced to their market unless the booking carries a cross-border permit.
+  replay window). Every car appears where it last reported; trips are traced
+  on a street map, checked for speed and geofenced to their market unless the
+  booking carries a cross-border permit. A unit that goes silent is a "today"
+  alert, because the car's whereabouts are then unknown.
 - **How hard it is used, against which limits.** Time and distance against the
   booking, projected forward once enough of the trip has passed to mean
   something; owners' monthly caps on days and kilometres. The day cap is
@@ -254,13 +257,14 @@ documents its market requires, and cannot be booked until those clear.
 - **Risk scores are explainable by construction.** `assessRisk` returns an
   array of factors, each with points and a sentence, because an owner handing
   over their own car needs to be able to disagree with the reasoning.
-- **A private car is not tracked between trips.** Exact positions are kept only
-  while a trip runs — the period the platform is responsible for — unless the
-  owner opts in to full-time tracking (`trackingConsent = ALWAYS`, the norm for
-  business fleets and the only way to find a car stolen between trips).
-  Otherwise an off-trip fix is rounded to about a kilometre *before it is
-  written*, not merely hidden on screen; odometer, battery and fault codes
-  still come through in full.
+- **Every listed car is tracked at all times, and owners are told so.** Exact
+  positions are kept between trips as well as during them. Because these are
+  mostly private people's own cars, tracking them is tracking their owners,
+  so it is stated plainly where it matters: in the listing flow, on the step
+  where the owner commits, and in the privacy policy. Positions are visible to
+  operations staff only; renters never see more than a listing's area and,
+  once confirmed, the pickup address. Nothing yet deletes old position
+  history — for production, set a retention period and purge older pings.
 
 ---
 

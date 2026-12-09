@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useMemo, useState, useTransition } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertCircle, ArrowLeft, ArrowRight, Check, Sparkles, TrendingUp } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Check, Radio, Sparkles, TrendingUp } from 'lucide-react';
 import { CarViewer } from '@/components/three/CarViewer';
 import { bodyStyleForCategory } from '@/lib/body-style';
 import { paintHex } from '@/lib/paint';
@@ -739,6 +739,17 @@ export function ListingWizard({ defaultCountry }: { defaultCountry: CountryCode 
                       <span className="text-chalk">pending review</span>. Upload the{' '}
                       {country.requiredVehicleDocuments.length} required documents and it goes live
                       — and only then can anyone request it.
+                    </p>
+                  </div>
+
+                  {/* Said here, before the owner commits, rather than only in the policy. */}
+                  <div className="mt-3 flex items-start gap-2.5 inset-note p-4">
+                    <Radio size={15} className="mt-px shrink-0 text-mist" aria-hidden />
+                    <p className="text-[12.5px] leading-relaxed text-mist">
+                      <span className="text-chalk">Listed cars are tracked at all times.</span> A
+                      telematics unit is fitted before the car goes live and reports its position,
+                      speed, mileage and condition around the clock — between trips as well as
+                      during them. Listing the car means agreeing to that.
                     </p>
                   </div>
                 </Card>
