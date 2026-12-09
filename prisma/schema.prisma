@@ -288,6 +288,8 @@ model VehiclePing {
 
   @@index([vehicleId, recordedAt])
   @@index([bookingId, recordedAt])
+  /// For the daily retention purge, which ranges over recordedAt alone.
+  @@index([recordedAt])
 }
 
 /// A single scratch, dent or other defect, for the life of the car.

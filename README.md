@@ -46,6 +46,7 @@ Password for all of them: `karrent2026`
 | `npm run db:reset` | Drop, recreate and reseed the database |
 | `npm run db:studio` | Prisma Studio |
 | `npm run telematics:ping -- <unit> [url]` | Sends one signed telematics reading for a car, as the provider would |
+| `npm run retention:purge` | Deletes location history past 90 days — run daily |
 
 ---
 
@@ -263,8 +264,15 @@ documents its market requires, and cannot be booked until those clear.
   so it is stated plainly where it matters: in the listing flow, on the step
   where the owner commits, and in the privacy policy. Positions are visible to
   operations staff only; renters never see more than a listing's area and,
-  once confirmed, the pickup address. Nothing yet deletes old position
-  history — for production, set a retention period and purge older pings.
+  once confirmed, the pickup address.
+- **Location history is kept for 90 days.** A daily purge
+  (`purgeExpiredLocationHistory`) deletes older positions. It holds back only
+  the route of a trip still running or under an open claim or dispute, which
+  may be the evidence that settles it, and releases that route on the first
+  run after the claim is resolved. A car's single last-known position is not
+  history and is kept while the car is on the platform; once it is archived,
+  that position is cleared when it passes 90 days too. The rule lives in
+  `src/lib/domain/fleet/retention.ts`.
 
 ---
 
@@ -305,3 +313,7 @@ This runs on SQLite for local development. To deploy:
 6. Connect a telematics provider to `POST /api/telematics` and set
    `TELEMATICS_WEBHOOK_SECRET` (`openssl rand -hex 32`); the endpoint answers
    503 until it is set. Set a licensed map tile provider (see Fleet operations).
+7. Run the location-history purge daily — the 90-day promise in the privacy
+   policy depends on it. Either call `GET /api/cron/retention` with
+   `Authorization: Bearer $CRON_SECRET` from a hosted scheduler (Vercel Cron
+   sends that header itself), or run `npm run retention:purge` from cron.

@@ -32,7 +32,7 @@ export default async function PrivacyPage() {
               },
               {
                 title: 'Listed cars are tracked at all times',
-                body: 'Every listed car carries a telematics unit that reports its position, speed, mileage and condition around the clock, between trips as well as during them. Owners agree to this when they list. Positions are visible to KarRent operations staff, who use them to locate cars, check a trip against its booking, and respond to faults, accidents and theft. Renters never see where a car is beyond its listing area and, once a booking is confirmed, its pickup address.',
+                body: 'Every listed car carries a telematics unit that reports its position, speed, mileage and condition around the clock, between trips as well as during them. Owners agree to this when they list. Positions are visible to KarRent operations staff, who use them to locate cars, check a trip against its booking, and respond to faults, accidents and theft. Renters never see where a car is beyond its listing area and, once a booking is confirmed, its pickup address. Position history is kept for 90 days and then deleted. The one exception is a trip still in progress or under an open claim or dispute, whose route is kept until it ends or the claim is resolved, because it may be the evidence that settles it. A car\'s single last-known position is kept while it is on the platform, and cleared within 90 days of it being removed.',
               },
               {
                 title: 'Inspection photographs',

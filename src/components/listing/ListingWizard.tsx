@@ -749,7 +749,8 @@ export function ListingWizard({ defaultCountry }: { defaultCountry: CountryCode 
                       <span className="text-chalk">Listed cars are tracked at all times.</span> A
                       telematics unit is fitted before the car goes live and reports its position,
                       speed, mileage and condition around the clock — between trips as well as
-                      during them. Listing the car means agreeing to that.
+                      during them. Position history is kept for 90 days. Listing the car means
+                      agreeing to that.
                     </p>
                   </div>
                 </Card>

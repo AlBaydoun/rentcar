@@ -308,7 +308,7 @@ function WhereSection({ car, now }: { car: FleetCarDetail; now: Date }) {
             {
               label: 'Tracking',
               value: car.telematicsId ? 'Always on' : 'Not possible',
-              hint: car.telematicsId ? 'Between trips too' : 'No unit fitted',
+              hint: car.telematicsId ? 'Between trips too · history kept 90 days' : 'No unit fitted',
             },
           ]}
         />
